@@ -62,6 +62,11 @@ rp_stratum <- function(pair, group, methods, age, shared_observation, cache, ped
 estimate_rp <- function(inputs, trait1, trait2, methods = RP_METHODS, age = NULL,
                         stratify = inputs$study$stratify, shared_observation = FALSE,
                         pipeline = NULL) {
+  rp_estimates(inputs, trait1, trait2, methods, age, stratify, shared_observation, pipeline)
+}
+
+rp_estimates <- function(inputs, trait1, trait2, methods, age, stratify, shared_observation,
+                         pipeline, pair = NULL) {
   traits <- c(trait1, trait2)
   if (!is.character(traits) || length(trait1) != 1L || length(trait2) != 1L ||
         anyDuplicated(traits) || !all(traits %in% inputs$traits$trait)) {
@@ -86,7 +91,7 @@ estimate_rp <- function(inputs, trait1, trait2, methods = RP_METHODS, age = NULL
                 "drp_dk1", "drp_dk2", "drp_dk12")
   if (anyDuplicated(stratify) || !all(stratify %in% names(inputs$pedigree)) ||
         any(stratify %in% reserved)) stop("invalid or conflicting stratum columns", call. = FALSE)
-  pair <- rp_pair(inputs, traits, stratify)
+  pair <- pair %||% rp_pair(inputs, traits, stratify)
   cache <- vector("list", 2L)
   if ("dual_cif" %in% methods && !is.null(pipeline)) {
     cache <- lapply(1:2, function(i) rp_cached_margin(pipeline, traits[i], pair, i, stratify))

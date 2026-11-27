@@ -31,11 +31,17 @@ relatives_coverage <- function(pairs, population, pedigree) {
 
 build_cohort <- function(inputs) {
   study <- inputs$study
-  used <- unique(c(inputs$analyses$trait, inputs$analyses$relatives_trait))
+  requests <- cohort_requests(inputs)
+  used <- unique(c(requests$trait, requests$relatives_trait))
+  if (!length(used)) used <- unique(c(inputs$biv_plan$trait1, inputs$biv_plan$trait2))
   traits <- inputs$traits[trait %in% used]
-  relationships <- unique(inputs$analyses$relationship)
+  relationships <- unique(requests$relationship)
   pedigree <- inputs$pedigree
-  pairs <- relative_pairs(pedigree, relationships)
+  pairs <- if (length(relationships)) {
+    relative_pairs(pedigree, relationships)
+  } else {
+    data.table(person_id = character(), relative_id = character(), relationship = character())
+  }
   windows <- relatives_window(traits, relationships, inputs$relative_windows)
   rows_of <- function(file) {
     d <- copy(inputs$trait_data[[file]])
@@ -63,6 +69,12 @@ build_cohort <- function(inputs) {
       out[is.na(relatives_n), `:=`(relatives_n = 0L, relatives_n_trait = 0L)]
       out
     })
+    if (!length(relationships)) {
+      tables <- list(probands[, .(person_id = id, trait = def$trait, trait_status = status,
+                                  trait_age = as.integer(floor(age)),
+                                  relatives_kind = NA_character_, relatives_n = 0L,
+                                  relatives_n_trait = 0L)])
+    }
     list(table = rbindlist(tables), log = ruled$log[, trait := def$trait])
   })
   cohort <- rbindlist(lapply(built, `[[`, "table"))
@@ -108,8 +120,14 @@ run_cohort <- function(study_path, out, dir) {
     return(FALSE)
   }
   fwrite(cohort, file.path(dir, "cohort.tsv"), sep = "\t", na = "NA", quote = FALSE)
-  fwrite(cohort_summary(cohort, inputs$study$stratify), file.path(dir, "cohort_summary.tsv"),
-         sep = "\t", na = "NA")
+  summary <- cohort_summary(cohort, inputs$study$stratify)
+  if (!is.null(inputs$biv_plan)) {
+    # Keep the legacy summary and its export on the original grid, with original column types.
+    old <- inputs$analyses
+    summary <- summary[trait %chin% c(old$trait, old$relatives_trait) &
+                         relatives_kind %chin% old$relationship]
+  }
+  fwrite(summary, file.path(dir, "cohort_summary.tsv"), sep = "\t", na = "NA")
   cat(sprintf("cohort: %d rows, %d traits x %d relationships; rules changed %d people\n",
               nrow(cohort), uniqueN(cohort$trait), uniqueN(cohort$relatives_kind),
               sum(built$rules_log$people)))

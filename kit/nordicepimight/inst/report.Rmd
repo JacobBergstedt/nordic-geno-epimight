@@ -120,3 +120,44 @@ pooled_rg <- rg[level == "pooled", .(analysis_id, estimate = "rg",
                                      note = ifelse(is.na(note), "", note))]
 table_of(rbind(pooled_h2, pooled_rg))
 ```
+
+```{r bivariate, results = "asis", fig.height = 4}
+if (length(run$bivariate$tables)) {
+  heading(1, "Site-local covariance results")
+  for (file in unlist(run$bivariate$tables)) {
+    d <- read(paste0(file, ".tsv"))
+    metrics <- switch(file, rp = c(rp = ""), rhh = c(rhh = ""),
+                      biv = c(residual_covariance = "residual_",
+                              bivariate_heritability = "biv_h2_"))
+    groups <- if (file == "rp") {
+      c("trait1", "trait2", "requested_age")
+    } else {
+      c("index_trait", "relatives_trait", "relationship", intersect("requested_age", names(d)))
+    }
+    for (rows in split(d, by = groups)) {
+      for (metric in names(metrics)) {
+        prefix <- metrics[[metric]]
+        show <- copy(rows)
+        for (col in c("l95_sandwich", "u95_sandwich", "variance_status")) {
+          set(show, j = col, value = rows[[paste0(prefix, col)]])
+        }
+        show <- show[variance_status != "not_requested"]
+        if (!nrow(show)) next
+        detail <- paste(unlist(show[1, ..groups]), collapse = " / ")
+        heading(2, paste(metric, detail))
+        cols <- intersect(c(stratify, "method", "age", "rp_age", "age_kc", "age_kf", "age_h2_t1",
+                            "age_h2_t2", metric, "l95_sandwich", "u95_sandwich", "variance_status",
+                            "compatibility"), names(show))
+        table_of(show[, ..cols])
+        if (any(is.finite(show[[metric]]))) {
+          plot <- plot_forest(show, metric, stratify, if ("method" %in% names(show)) "method")
+          if (any(is.finite(show[[metric]]) & !is.finite(show$l95_sandwich))) {
+            plot <- plot + ggplot2::geom_point(position = ggplot2::position_dodge(width = 0.5))
+          }
+          print(plot)
+        }
+      }
+    }
+  }
+}
+```

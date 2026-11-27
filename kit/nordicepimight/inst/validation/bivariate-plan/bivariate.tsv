@@ -1,0 +1,6 @@
+trait	relatives_trait	relationship	parameters	methods	shared_observation	age	compatible
+ADHD	autism	FS	rp,rhh,residual_covariance,bivariate_heritability	prevalence,holst_ipcw,dual_cif	TRUE	NA	TRUE
+autism	ADHD	FS	residual_covariance,bivariate_heritability	prevalence,holst_ipcw,dual_cif	TRUE	NA	TRUE
+ADHD	ID	FS	residual_covariance,bivariate_heritability	prevalence,holst_ipcw,dual_cif	TRUE	NA	TRUE
+autism	ID	FS	residual_covariance,bivariate_heritability	prevalence,holst_ipcw,dual_cif	TRUE	NA	TRUE
+ADHD	autism	FS	residual_covariance,bivariate_heritability	holst_ipcw	TRUE	15	TRUE

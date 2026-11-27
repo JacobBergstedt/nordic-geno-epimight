@@ -15,6 +15,9 @@ check_inputs <- function(study_path, dir, validate = validate_pedigree) {
   analyses <- if (!is.null(study$analyses)) {
     read_analyses(study$analyses, traits$table, study$max_degree)
   }
+  biv <- if (!is.null(study$bivariate_analyses)) {
+    read_biv_plan(study$bivariate_analyses, traits$table, study$max_degree)
+  }
   windows <- if (!is.null(study$relative_windows)) {
     read_relative_windows(study$relative_windows, traits$table)
   }
@@ -37,10 +40,10 @@ check_inputs <- function(study_path, dir, validate = validate_pedigree) {
                "the installed package differs from its pin", examples = mismatches)
 
   findings <- collect(s$findings, traits$findings, analyses$findings, windows$findings,
-                      pedsum$findings, ped$findings, trait_files$findings, pins)
+                      pedsum$findings, ped$findings, trait_files$findings, pins, biv$findings)
   inputs <- if (!has_stop(findings)) {
     list(study = study, traits = traits$table, analyses = analyses$table,
-         relative_windows = windows$table, pedigree = ped$pedigree,
+         biv_plan = biv$table, relative_windows = windows$table, pedigree = ped$pedigree,
          trait_data = trait_files$data,
          population = trait_files$population)
   }
@@ -67,7 +70,7 @@ missing_file_hint <- function(findings, image = in_image()) {
 
 plan_files <- function(study) {
   c(plan = study$plan_path, traits = study$traits, analyses = study$analyses,
-    relative_windows = study$relative_windows)
+    relative_windows = study$relative_windows, bivariate_analyses = study$bivariate_analyses)
 }
 
 # One checksum for the whole plan, the same at every site that runs the same plan; NULL

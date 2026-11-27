@@ -1,0 +1,6 @@
+traits: traits.tsv
+analyses: analyses.tsv
+bivariate_analyses: bivariate.tsv
+stratify: [birth_year]
+birth_year_bin: 1
+max_degree: 3

@@ -411,10 +411,14 @@ build_tables <- function(analyses, cohort, epimight, stratify) {
   cif <- rbindlist(lapply(seq_len(nrow(analyses)), function(k) {
     cif_rows(analyses[k], results, stratify)
   }))
-  list(tables = list(h2 = conform(h2, h2_columns(stratify)),
-                     rg = conform(rg, rg_columns(stratify)),
-                     cif = conform(cif, cif_columns(stratify))),
-       findings = verdict$findings)
+  tables <- list(h2 = conform(h2, h2_columns(stratify)), rg = conform(rg, rg_columns(stratify)),
+                 cif = conform(cif, cif_columns(stratify)))
+  if (!nrow(analyses)) tables <- lapply(tables, function(d) d[0L])
+  for (name in intersect(BIV_TABLES, epimight$jobs$kind)) {
+    ids <- epimight$jobs[kind == name, job]
+    tables[[name]] <- rbindlist(results[ids], use.names = TRUE)
+  }
+  list(tables = tables, findings = verdict$findings)
 }
 
 # Doubles rounded to 6 significant digits (O11); integers and text unchanged.
@@ -454,11 +458,11 @@ run_tables <- function(study_path, out, dir) {
 run_record <- function(out, inputs, epimight, tables) {
   check <- yaml::read_yaml(file.path(step_dir(out, "check"), "run.yaml"))
   check_findings <- fread(file.path(step_dir(out, "check"), "findings.tsv"))
-  jobs <- epimight$jobs
+  jobs <- epimight$jobs[!kind %chin% BIV_TABLES]
   study <- inputs$study
   count <- function(d, estimate) list(rows = nrow(d), estimated = sum(is.finite(d[[estimate]])))
   relatedness <- stats::setNames(RELATIONSHIPS$relatedness, RELATIONSHIPS$relationship)
-  list(
+  record <- list(
     site = study$site,
     plan_checksum = check$plan_checksum,
     kit = kit_source(),
@@ -488,4 +492,13 @@ run_record <- function(out, inputs, epimight, tables) {
     outputs = list(h2 = count(tables$h2, "h2"), rg = count(tables$rg, "rg"),
                    cif = list(rows = nrow(tables$cif)))
   )
+  if (!is.null(inputs$biv_plan)) {
+    local_jobs <- epimight$jobs[kind %chin% BIV_TABLES]
+    names_local <- intersect(names(tables), BIV_TABLES)
+    record$bivariate <- list(tables = names_local, rows = lapply(tables[names_local], nrow),
+                             methods = unique(stats::na.omit(inputs$biv_plan$method)),
+                             parameters = unique(inputs$biv_plan$parameter),
+                             jobs = local_jobs$job, export = "site-local only")
+  }
+  record
 }

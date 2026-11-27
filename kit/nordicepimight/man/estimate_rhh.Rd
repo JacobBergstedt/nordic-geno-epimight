@@ -6,7 +6,7 @@ Return the pinned EPIMIGHT genetic covariance and a stratum-specific sandwich
 standard error for one index trait, relatives' trait and relationship.
 }
 \usage{
-estimate_rhh(inputs, trait, relatives_trait, relationship, cohort = NULL)
+estimate_rhh(inputs, trait, relatives_trait, relationship, cohort = NULL, pipeline = NULL)
 }
 \arguments{
   \item{inputs}{The validated object from \file{1_check/inputs.rds}.}
@@ -14,6 +14,7 @@ estimate_rhh(inputs, trait, relatives_trait, relationship, cohort = NULL)
   index and relatives' direction.}
   \item{relationship}{A kit relationship code represented in the Step 2 cohort,
   for example \code{"PO"} or \code{"FS"}.}
+  \item{pipeline}{Optional pipeline over this same Step 2 cohort for reuse of native fits.}
   \item{cohort}{Optional Step 2 cohort data.table from the same checked study
   with original text IDs and study strata. The default runs the existing
   cohort builder on \code{inputs}.}

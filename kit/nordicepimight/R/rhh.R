@@ -36,7 +36,13 @@ rhh_person_influence <- function(point, cohorts, rc, engine = epimight:::Sandwic
 
 # Standalone stratum estimates for one direction and one relationship. Native
 # h2 availability gates entry, even though h2 is absent from the rhh derivative.
-estimate_rhh <- function(inputs, trait, relatives_trait, relationship, cohort = NULL) {
+estimate_rhh <- function(inputs, trait, relatives_trait, relationship, cohort = NULL,
+                         pipeline = NULL) {
+  rhh_estimates(inputs, trait, relatives_trait, relationship, cohort, pipeline)
+}
+
+rhh_estimates <- function(inputs, trait, relatives_trait, relationship, cohort, pipeline,
+                          ttes = NULL) {
   labels <- list(trait, relatives_trait, relationship)
   if (!all(vapply(labels, function(x) is.character(x) && length(x) == 1L && !is.na(x),
                   logical(1))) || trait == relatives_trait ||
@@ -47,7 +53,7 @@ estimate_rhh <- function(inputs, trait, relatives_trait, relationship, cohort = 
   stratify <- inputs$study$stratify
   cohort <- cohort %||% build_cohort(inputs)$cohort
   args <- rg_args(stratify, trait, relatives_trait, relationship)
-  pipeline <- epimight::Pipeline$new(pool = cohort)
+  pipeline <- pipeline %||% epimight::Pipeline$new(pool = cohort)
   native <- tryCatch(pipeline$.__enclos_env__$private$rg_estimates(args), error = identity)
   cols <- c("age_kc", "age_kf", "age_h2_t1", "age_h2_t2", "t1_pop_cif", "cross_cif",
             "t2_pop_cif", "t1_h2", "t2_h2", "rhh", "rhh_se")
@@ -74,7 +80,7 @@ estimate_rhh <- function(inputs, trait, relatives_trait, relationship, cohort = 
   out[, `:=`(status = fifelse(is.finite(rhh), "ok", "no_native_point"),
              note = fifelse(is.finite(rhh), NA_character_, absent))]
   if (any(is.finite(out$rhh))) {
-    ttes <- tryCatch(rhh_cohorts(pipeline, args), error = identity)
+    ttes <- ttes %||% tryCatch(rhh_cohorts(pipeline, args), error = identity)
   }
   calculate <- function(row) {
     if (inherits(ttes, "error")) stop(ttes)

@@ -8,7 +8,7 @@ SITE_REQUIRED <- c("site", "plan", "data_folder", "pedigree_path", "study_end")
 SITE_DEFAULTS <- list(threads = 1L, multiple_birth_column = NULL)
 PLAN_REQUIRED <- c("traits", "analyses", "stratify")
 PLAN_DEFAULTS <- list(relative_windows = NULL, birth_year_bin = 1L, max_degree = 3L,
-                      export_min_count = 5L)
+                      export_min_count = 5L, bivariate_analyses = NULL)
 LIMITS <- list(threads = c(1, 1024), birth_year_bin = c(1, 200), max_degree = c(1, 5),
                export_min_count = c(1, 100))
 
@@ -111,7 +111,8 @@ read_study <- function(path) {
     plan <- read_config(study$plan_path, PLAN_REQUIRED, PLAN_DEFAULTS)
     findings <- c(findings, list(plan$findings))
     if (!is.null(plan$values)) {
-      tables <- config_paths(plan$values, c("traits", "analyses", "relative_windows"),
+      tables <- config_paths(plan$values, c("traits", "analyses", "relative_windows",
+                                            "bivariate_analyses"),
                              dirname(study$plan_path), study$plan_path)
       findings <- c(findings, tables$findings)
       plan$values[names(tables$paths)] <- tables$paths

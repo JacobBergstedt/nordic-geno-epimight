@@ -47,6 +47,7 @@ Your data preparation is "step 0": the kit has no command for it.
   - [step-0.md](docs/step-0.md): preparing your data, and the input formats
   - [run-with-pixi.md](docs/run-with-pixi.md), [run-with-image.md](docs/run-with-image.md): installing and running
   - [outputs.md](docs/outputs.md): the outputs, the folder to share, and what to do when a run stops
+  - Optional covariance analyses, synthetic example and installation of the development branch. [Bivariate analyses](docs/bivariate.md)
   - [glossary.md](docs/glossary.md): the terms used here (proband, stratum, sandwich SE, ...)
   - [open-questions.md](docs/open-questions.md): questions for the collaborators
   - [releasing.md](docs/releasing.md): cutting a release and publishing its images, through imagelib for Docker Hub

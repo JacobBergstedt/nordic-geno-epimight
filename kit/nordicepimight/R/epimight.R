@@ -67,13 +67,13 @@ plan_jobs <- function(analyses, stratify) {
   unique(rbindlist(c(population, same_trait, cross)), by = "job")
 }
 
-run_job <- function(pipeline, job) {
+run_job <- function(pipeline, job, calculate = do.call(pipeline[[job$method]], job$args[[1]])) {
   started <- proc.time()[["elapsed"]]
   warnings <- character()
   outcome <- tryCatch(
     withCallingHandlers(
       {
-        res <- do.call(pipeline[[job$method]], job$args[[1]])
+        res <- calculate
         list(status = "ok", error = NA_character_, result = as.data.table(res$results),
              sandwich = res$metadata$sandwich)
       },
@@ -106,17 +106,29 @@ run_epimight <- function(study_path, out, dir) {
   cohort <- read_cohort(file.path(step_dir(out, "cohort"), "cohort.tsv"), study$stratify)
   pedigree <- inputs$pedigree[, .(person_id = id, mother_id = mother, father_id = father)]
   started <- proc.time()[["elapsed"]]
-  pipeline <- suppressWarnings(epimight::Pipeline$new(pool = cohort, pedigree = pedigree,
-                                                      max_degree = study$max_degree))
-  jobs <- plan_jobs(inputs$analyses, study$stratify)
-  ran <- lapply(seq_len(nrow(jobs)), function(i) {
+  jobs <- if (nrow(inputs$analyses)) plan_jobs(inputs$analyses, study$stratify)
+  if (!is.null(inputs$biv_plan)) {
+    jobs <- rbindlist(list(jobs, biv_jobs(inputs$biv_plan)), fill = TRUE)
+  }
+  pipeline <- if (any(jobs$kind != "rp")) {
+    suppressWarnings(epimight::Pipeline$new(pool = cohort, pedigree = pedigree,
+                                            max_degree = study$max_degree))
+  }
+  results <- stats::setNames(vector("list", nrow(jobs)), jobs$job)
+  cache <- new.env(parent = emptyenv())
+  ran <- vector("list", nrow(jobs))
+  for (i in seq_len(nrow(jobs))) {
     job <- jobs[i]
-    o <- run_job(pipeline, job)
+    o <- if (job$kind %in% BIV_TABLES) {
+      run_job(pipeline, job, run_biv_job(inputs, cohort, pipeline, job, results, cache))
+    } else {
+      run_job(pipeline, job)
+    }
+    results[i] <- list(o$result)
+    ran[[i]] <- o
     cat(sprintf("  %-50s %-5s %6.1fs%s\n", job$job, o$status, o$seconds,
                 if (is.na(o$error)) "" else paste0("  ", o$error)))
-    o
-  })
-  results <- stats::setNames(lapply(ran, `[[`, "result"), jobs$job)
+  }
   jobs[, `:=`(status = vapply(ran, `[[`, "", "status"),
               error = vapply(ran, `[[`, "", "error"),
               warnings = vapply(ran, `[[`, "", "warnings"),

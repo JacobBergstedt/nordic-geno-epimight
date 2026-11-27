@@ -127,3 +127,13 @@ relative: a twin's children are still the co-twin's nieces and nephews. Zygosity
 unknown, so the kit doesn't count any pair as MZ. The sandwich SEs still treat the twins
 as a related pair.
 
+
+## Optional covariance analyses
+
+A plan can name a `bivariate_analyses` TSV alongside `analyses`. The example includes
+ADHD, autism and intellectual disability (ID), full siblings, both genetic directions
+for one pair, single-year birth cohorts and a fixed-age phenotypic sensitivity analysis.
+Its shared-observation declaration describes the synthetic generator. Each empirical
+site must establish that declaration for its own phenotype definitions.
+[Example plan](../kit/nordicepimight/inst/validation/bivariate-plan/plan.yaml) ·
+[Configuration, outputs and interpretation](../docs/bivariate.md)

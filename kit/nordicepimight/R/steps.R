@@ -7,7 +7,8 @@ STEPS <- c("check", "cohort", "epimight", "tables", "report", "export")
 STEP_DIRS <- stats::setNames(paste0(seq_along(STEPS), "_", STEPS), STEPS)
 # Files later steps write at the top of OUT/, by the step that writes them.
 TOP_LEVEL_OUTPUTS <- list(
-  tables = c("h2.tsv", "rg.tsv", "cif.tsv", "cohort_summary.tsv", "run.yaml"),
+  tables = c("h2.tsv", "rg.tsv", "cif.tsv", "cohort_summary.tsv", "run.yaml",
+             "rp.tsv", "rhh.tsv", "biv.tsv"),
   report = "report.html"
 )
 

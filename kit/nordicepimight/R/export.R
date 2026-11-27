@@ -36,6 +36,7 @@ suppress_cif <- function(cif, min_count) {
 
 # run.yaml with each input's path cut to its file name.
 export_record <- function(run, min_count, hidden) {
+  run$bivariate <- NULL
   run$inputs <- lapply(run$inputs, function(i) list(file = basename(i$path), md5 = i$md5))
   run$export <- list(min_count = min_count, preliminary = TRUE,
                      summary_counts_suppressed = hidden$summary, cif_rows_dropped = hidden$cif)
