@@ -4,3 +4,4 @@
 
 # Stamp the report with the commit being archived in standalone downloads.
 /phase_3_report.md export-subst
+/phase_4_report.md export-subst
