@@ -30,7 +30,8 @@ rp_sim_inputs <- function(draws, p1 = 0.20, p2 = 0.10, rho = 0.45, followup = 20
   traits <- data.table(trait = c("A", "B"), file_path = c("A", "B"), exclude_trait2 = "none",
                        min_followup = NA_real_, max_followup = NA_real_)
   list(study = list(study_end = birth + admin, stratify = "birth_year"), traits = traits,
-       pedigree = data.table(id = ids, birth_date = birth, birth_year = 1990L), population = ids,
+       pedigree = data.table(id = ids, mother = NA_character_, father = NA_character_,
+                             birth_date = birth, birth_year = 1990L), population = ids,
        trait_data = list(A = record(onset(draws$z1, p1)), B = record(onset(z2, p2))))
 }
 

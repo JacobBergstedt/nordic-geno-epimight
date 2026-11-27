@@ -20,6 +20,13 @@ h2_args <- function(stratify, trait, relationship, relatedness) {
        relatedness = relatedness)
 }
 
+rg_args <- function(stratify, index, relatives, relationship) {
+  rc <- RELATIONSHIPS$relatedness[match(relationship, RELATIONSHIPS$relationship)]
+  list(h2_t1 = h2_args(stratify, index, relationship, rc),
+       h2_t2 = h2_args(stratify, relatives, relationship, rc), relatedness = rc,
+       cif_cross = cif_args(stratify, index, relatives, relationship))
+}
+
 job_id <- function(kind, index, relatives = NA, relationship = NA) {
   paste(c(kind, index, stats::na.omit(c(relatives, relationship))), collapse = "|")
 }
@@ -52,10 +59,7 @@ plan_jobs <- function(analyses, stratify) {
     i <- rg$trait[k]
     j <- rg$relatives_trait[k]
     rel <- rg$relationship[k]
-    args <- list(h2_t1 = h2_args(stratify, i, rel, relatedness(rel)),
-                 h2_t2 = h2_args(stratify, j, rel, relatedness(rel)),
-                 relatedness = relatedness(rel),
-                 cif_cross = cif_args(stratify, i, j, rel))
+    args <- rg_args(stratify, i, j, rel)
     rbind(job("cif", "run_cif", i, j, rel, cif_args(stratify, i, j, rel)),
           job("rg", "run_rg", i, j, rel, args),
           job("rg_pooled", "run_rg", i, j, rel, c(args, list(meta_analyze = POOLED_METHOD))))

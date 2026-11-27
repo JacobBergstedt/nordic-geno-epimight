@@ -69,8 +69,8 @@ This is the left limit on the pinned EPIMIGHT CIF grid. Follow-up through
   censoring survival within the stratum by reverse Kaplan--Meier on one record
   per person, ending at resolution or the first unresolved loss. Use exact
   date-derived ages. At a tie, clinical and horizon resolutions precede loss.
-  Normalize the four weighted counts by the sum of weights. Weights are used
-  at their estimated values.}
+  Normalize the four weighted counts by the sum of weights. The sandwich includes the derivative of the
+  fitted censoring survival, including unresolved people.}
   \item{\code{dual_cif}}{The second diagnosis in either order is an ordinary
   time-to-event outcome. Both diagnoses on the same date count. A single
   diagnosis leaves the person at risk. Death before the second diagnosis is a
@@ -116,6 +116,18 @@ counts flagged people when the check ran. IPCW returns \code{n_resolved},
 and \code{weight_ess}, equal to the squared weight sum divided by the sum of
 squared weights.
 
+For each method, \code{variance_sandwich}, \code{se_sandwich},
+\code{l95_sandwich} and \code{u95_sandwich} describe the pedigree-aware
+sandwich conditional on the realized age. The full three-risk influence of
+each person is transformed by the tetrachoric gradient before summation.
+EPIMIGHT adds the diagonal and twice the canonical relative-pair products
+through the checked study's \code{max_degree}. Valid intervals use the
+point plus or minus 1.96 SE on its original scale. \code{variance_status}
+and \code{variance_note} explain unavailable inference. A boundary retains
+its correlation. A negative pair sum retains its signed variance. A zero sum
+returns zero SE and missing confidence limits. An invalid gradient, pedigree
+or CIF mismatch leaves the point available with a diagnostic.
+
 The standalone transformation returns the risks, cells, thresholds, correlation,
 diagnostic status and note. Both interfaces include the signed joint-probability
 root residual (\code{root_error}) and the interior gradient
@@ -131,7 +143,7 @@ source(system.file("validation", "rp_simulation.R", package = "nordicepimight"),
 set.seed(412)
 inputs <- rp_sim_inputs(rp_sim_draws(500), loss = 0.35)
 estimate_rp(inputs, "A", "B", shared_observation = TRUE)[,
-            .(birth_year, age, method, n, k1, k2, k12, rp, status)]
+            .(birth_year, age, method, rp, se_sandwich, l95_sandwich, u95_sandwich, variance_status)]
 estimate_rp(inputs, "B", "A", methods = "prevalence", age = 12,
             stratify = character())[, .(age, rp, status)]
 tetrachoric_from_risks(0.5, 0.5, 1 / 3)$rp

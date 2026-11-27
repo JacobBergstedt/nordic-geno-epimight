@@ -1,7 +1,7 @@
 RP_METHODS <- c("prevalence", "holst_ipcw", "dual_cif")
 RP_WEIGHT_COLUMNS <- c("weight_min", "weight_median", "weight_max", "weight_ess")
 
-rp_stratum <- function(pair, group, methods, age, shared_observation, cache) {
+rp_stratum <- function(pair, group, methods, age, shared_observation, cache, pedigree) {
   n <- nrow(pair)
   max_age <- if (n) as.integer(min(max(pair$time1), max(pair$time2))) else NA_integer_
   horizon <- age %||% max_age
@@ -49,7 +49,10 @@ rp_stratum <- function(pair, group, methods, age, shared_observation, cache) {
                observation = observation, n_incompatible = incompatible,
                n_resolved = value$n_resolved %||% NA_integer_)]
     for (s in RP_WEIGHT_COLUMNS) set(out, j = s, value = value[[s]] %||% NA_real_)
-    out
+    variance <- sandwich_summary(out$rp, out$status, out$note, pedigree_variance(
+      pedigree, rp_person_influence(pair, out, pedigree$engine, value$process)
+    ))
+    cbind(out, variance)
   }
   rbindlist(lapply(methods, estimate))
 }
@@ -78,7 +81,7 @@ estimate_rp <- function(inputs, trait1, trait2, methods = RP_METHODS, age = NULL
   stratify <- as.character(stratify)
   reserved <- c("person_id", "time1", "time2", "status1", "status2", "recoded1", "recoded2",
                 "trait1", "trait2", "age", "max_age", "n", "method", "note", "status", "rp",
-                "observation", "n_resolved", "n_incompatible", RP_WEIGHT_COLUMNS,
+                "observation", "n_resolved", "n_incompatible", RP_WEIGHT_COLUMNS, SANDWICH_COLUMNS,
                 "k1", "k2", "k12", "p00", "p10", "p01", "p11", "tau1", "tau2", "root_error",
                 "drp_dk1", "drp_dk2", "drp_dk12")
   if (anyDuplicated(stratify) || !all(stratify %in% names(inputs$pedigree)) ||
@@ -88,7 +91,10 @@ estimate_rp <- function(inputs, trait1, trait2, methods = RP_METHODS, age = NULL
   if ("dual_cif" %in% methods && !is.null(pipeline)) {
     cache <- lapply(1:2, function(i) rp_cached_margin(pipeline, traits[i], pair, i, stratify))
   }
-  analyze <- function(rows, group) rp_stratum(rows, group, methods, age, shared_observation, cache)
+  analyze <- function(rows, group) {
+    rp_stratum(rows, group, methods, age, shared_observation, cache,
+               sandwich_pedigree(inputs, rows$person_id))
+  }
   if (length(stratify)) {
     strata <- unique(inputs$pedigree[id %chin% inputs$population, ..stratify])
     if (anyNA(strata)) stop("missing stratum value in the study population", call. = FALSE)

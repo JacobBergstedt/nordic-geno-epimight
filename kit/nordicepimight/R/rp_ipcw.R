@@ -10,8 +10,10 @@ rp_pair_weights <- function(pair, horizon) {
   after_completions <- at_risk - (jumps$n - jumps$losses)
   hazard <- jumps$losses / pmax(1, after_completions)
   g_left <- c(1, utils::head(cumprod(1 - hazard), -1L))
-  probability <- g_left[match(record$time, jumps$time)]
-  list(resolved = !unresolved, weight = fifelse(unresolved, 0, 1 / probability))
+  index <- match(record$time, jumps$time)
+  probability <- g_left[index]
+  list(resolved = !unresolved, weight = fifelse(unresolved, 0, 1 / probability),
+       index = index, hazard = hazard, remaining = at_risk - jumps$n)
 }
 
 rp_ipcw <- function(pair, horizon, case1, case2) {
@@ -25,6 +27,6 @@ rp_ipcw <- function(pair, horizon, case1, case2) {
   weights <- observed$weight
   total <- sum(w)
   list(k = c(sum(weights[case1]), sum(weights[case2]), sum(weights[case1 & case2])) / total,
-       n_resolved = length(w), weight_min = min(w), weight_median = stats::median(w),
-       weight_max = max(w), weight_ess = total^2 / sum(w^2))
+       process = observed, n_resolved = length(w), weight_min = min(w),
+       weight_median = stats::median(w), weight_max = max(w), weight_ess = total^2 / sum(w^2))
 }
