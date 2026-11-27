@@ -1,0 +1,38 @@
+test_that("normal inversion agrees with the quadrant identity and conventional likelihood", {
+  expect_equal(tetrachoric_from_risks(0.5, 0.5, 1 / 3)$rp, 0.5)
+  expect_equal(tetrachoric_from_risks(0.5, 0.5, 1 / 6)$rp, -0.5)
+  cells <- c(554, 149, 102, 55)
+  k <- c(cells[2] + cells[4], cells[3] + cells[4], cells[4]) / sum(cells)
+  fit <- function(x) tetrachoric_from_risks(x[1L], x[2L], x[3L])
+  result <- fit(k)
+  expect_equal(result$rp, reference_tetrachoric(cells), tolerance = 1e-6)
+  expect_equal(c(result$tau1, result$tau2), -qnorm(k[1:2]))
+  expect_lt(abs(result$root_error), 1e-12)
+  grad <- vapply(1:3, function(i) {
+    delta <- as.numeric(1:3 == i) * 1e-6
+    (fit(k + delta)$rp - fit(k - delta)$rp) / 2e-6
+  }, numeric(1))
+  expect_equal(grad, c(result$drp_dk1, result$drp_dk2, result$drp_dk12), tolerance = 1e-7)
+  expect_equal(tetrachoric_from_risks(1e-5, 0.04, 4e-7)$rp, 0, tolerance = 1e-9)
+})
+
+test_that("boundaries, constant margins and invalid probabilities stay distinguishable", {
+  expect_equal(tetrachoric_from_risks(0.7, 0.8, 0.5)$rp, -1)
+  expect_equal(tetrachoric_from_risks(0.01, 0.02, 0.01)$rp, 1)
+  empty <- tetrachoric_from_risks(2 / 5, 4 / 5, 1 / 5)
+  expect_equal(empty$rp, -1)
+  expect_match(empty$note, "floating-point")
+  expect_equal(c(empty$k1, empty$k2, empty$k12), c(2, 4, 1) / 5)
+  expect_equal(tetrachoric_from_risks(0.4, 0.8, 0.2 - 1e-12)$status, "incompatible_risks")
+  expect_equal(tetrachoric_from_risks(0, 0.1, 0)$status, "constant_margin")
+  expect_equal(tetrachoric_from_risks(1, 0.3, 0.3)$status, "constant_margin")
+  x <- tetrachoric_from_risks(0.1, 0.3, 0.15)
+  expect_equal(x$status, "incompatible_risks")
+  expect_equal(x$k12, 0.15)
+  expect_true(is.na(x$rp))
+  expect_equal(tetrachoric_from_risks(0.8, 0.7, 0.4)$status, "incompatible_risks")
+  expect_equal(tetrachoric_from_risks(NA_real_, 0.2, 0.1)$status, "invalid_probability")
+  expect_equal(tetrachoric_from_risks(NA, 0.2, 0.1)$status, "invalid_probability")
+  expect_equal(tetrachoric_from_risks(0.2, 1.01, 0.1)$status, "invalid_probability")
+  expect_equal(tetrachoric_from_risks(0.5, 0.5, 1e-45)$status, "numerical_failure")
+})
