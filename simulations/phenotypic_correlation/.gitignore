@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.parquet
+*.bin
+*.rds
+*.partial
+.Rhistory
+Rplots.pdf

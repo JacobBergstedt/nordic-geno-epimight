@@ -1,0 +1,13 @@
+phenotype	trait	phenotyped_records	null_onsets	onset_at_finite_cap
+"robust_ltm"	"t1"	300000	0	269934
+"robust_ltm"	"t2"	300000	0	288080
+"ltm"	"t1"	300000	0	270017
+"ltm"	"t2"	300000	0	288053
+"cure"	"t1"	300000	0	270017
+"cure"	"t2"	300000	0	288053
+"frailty"	"t1"	300000	0	328
+"frailty"	"t2"	300000	0	0
+"rising_ltm"	"t1"	300000	0	275418
+"rising_ltm"	"t2"	300000	0	290191
+"rare_cure"	"t1"	300000	0	287881
+"rare_cure"	"t2"	300000	0	295539

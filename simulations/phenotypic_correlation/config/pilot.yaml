@@ -1,0 +1,50 @@
+simulation:
+  "N": 10000
+  G_sim: 6
+  G_ped: 4
+  G_pheno: 3
+  mating_lambda: 0.5
+  p_mztwin: 0.004
+  replicates: 10
+  seed_base: 200000
+  seed_step: 10000
+  loss_seed_offset: 700001
+  standardize: per_generation
+  beta: 1
+  beta_sex: 0
+  rC: 0
+  rE: 0
+  max_degree: 3
+  days_per_year: 365.25
+  loss_window: 20
+  no_onset: 1000000
+traits:
+  ADHD:   {A: 0.78, C: 0.00, E: 0.22, K: 0.10,  midpoint: 8,  slope: 0.40, cure_scale: 19.93935, cure_shape: 2.26853, pure_scale: 1999.76249, pure_shape: 0.58158}
+  autism: {A: 0.75, C: 0.05, E: 0.20, K: 0.04,  midpoint: 10, slope: 0.30, cure_scale: 29.97739, cure_shape: 2.30477, pure_scale: 941.40206, pure_shape: 0.96485}
+  ID:     {A: 0.75, C: 0.10, E: 0.15, K: 0.015, midpoint: 3,  slope: 0.50, cure_scale: 23.25646, cure_shape: 1.37864}
+populations:
+  robust40: {traits: [ADHD, autism], rA: 0.40, common_ACE: [0.75, 0, 0.25]}
+  adhd_autism: {traits: [ADHD, autism], rA: 0.75}
+  autism_id: {traits: [autism, ID], rA: 0.50}
+phenotypes:
+  robust_ltm:    {population: robust40, model: adult}
+  ltm:           {population: adhd_autism, model: adult}
+  cure:          {population: adhd_autism, model: cure_frailty}
+  frailty:       {population: adhd_autism, model: frailty}
+  rising_ltm:    {population: adhd_autism, model: adult, susceptibility: [0.65, 0.80, 1.00]}
+  rare_cure:     {population: autism_id, model: cure_frailty}
+regimes:
+  complete:  {fraction: 0.00, exponent: 1}
+  uniform05: {fraction: 0.05, exponent: 1}
+  uniform20: {fraction: 0.20, exponent: 1}
+  uniform50: {fraction: 0.50, exponent: 1}
+  early50:   {fraction: 0.50, exponent: 2}
+  late50:    {fraction: 0.50, exponent: 0.5}
+design:
+  censoring_age: 20
+  mechanism_fit_ages: [5, 20, 30]
+  mechanism_reference_ages: [5, 10, 15, 20, 30]
+  cohort_horizons: [35, 20, 4]
+  extended_ages: [4, 20, 35]
+  rare_ages: [5, 20]
+  comparison_regimes: [complete, uniform20]
